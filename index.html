@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>SM AI VIDEO</title>
-<meta name="claude:search" content="SM AI VIDEO is a mobile-first dark web app where a person types a text prompt, picks a style, length and shape, and taps a button to make a short AI video. It supports Pashto and English. The video model is not connected yet, so the result is a demo preview. Similar to text-to-video generator sites.">
+<meta name="claude:search" content="SM AI VIDEO is a mobile-first dark web app where a person types a text prompt, picks a style, length and shape, and taps a button to make a short AI video. It supports Pashto and English. It connects to the free Agnes AI video model with the person’s own key kept in their browser. Similar to text-to-video generator sites.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -39,6 +39,12 @@ textarea:focus-visible,button:focus-visible{outline:2px solid var(--b);outline-o
 .bar{height:6px;border-radius:6px;background:var(--panel);margin-top:14px;overflow:hidden;display:none}
 .bar b{display:block;height:100%;width:0;background:var(--a);transition:width .2s}
 .note{color:var(--mute);font-size:14px;margin-top:12px}
+.key{display:flex;gap:8px}
+.key input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;direction:ltr}
+.key button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px}
+video{position:absolute;inset:10px 0;width:100%;height:calc(100% - 20px);object-fit:cover;background:#000;display:none}
+video.on{display:block}
+.dl{display:none;margin-top:10px;color:var(--a)}
 @media (prefers-reduced-motion:reduce){.out{animation:none}}
 </style>
 </head>
@@ -54,8 +60,12 @@ textarea:focus-visible,button:focus-visible{outline:2px solid var(--b);outline-o
 
 <div class="frame" id="frame" style="aspect-ratio:9/16;max-height:52vh">
 <div class="ph" id="ph" data-k="empty"></div>
-<div class="out" id="out"><p id="cap"></p></div>
+<video id="vid" controls playsinline loop></video>
 </div>
+
+<label for="key" data-k="lk"></label>
+<div class="key"><input id="key" type="password" autocomplete="off" placeholder="sk-..." aria-label="API key"><button id="savekey" type="button" data-k="sv"></button></div>
+<p class="note" data-k="kn"></p>
 
 <label for="prompt" data-k="lp"></label>
 <textarea id="prompt" data-ph="ph"></textarea>
@@ -72,14 +82,17 @@ textarea:focus-visible,button:focus-visible{outline:2px solid var(--b);outline-o
 <button class="go" id="go" type="button" data-k="go"></button>
 <div class="bar" id="bar"><b id="fill"></b></div>
 <p class="note" id="note" role="status"></p>
+<a class="dl" id="dl" target="_blank" rel="noopener" data-k="dlt"></a>
 </main>
 
 <script>
 var T={
-ps:{h1:"د متن څخه ویډیو جوړه کړه",sub:"خپل لید تشریح کړه، موږ یې ویډیو کوو.",empty:"ستا ویډیو دلته راڅرګندیږي.",lp:"ویډیو څه شی وي؟",ph:"مثال: په غرونو کې د لمر ختل، سره د ورېځو",ls:"طرز",ll:"موده",lr:"شکل",go:"ویډیو جوړه کړه",busy:"جوړیږي…",done:"ازمایښتي پایله ښودل شوه. ریښتینی ماډل لا نه دی وصل شوی.",need:"لومړی یو تشریح ولیکه.",lang:"English",
-st:["سینماټیک","انیمه","ریښتینی","کارتون"],ln:["۳ ثانیې","۵ ثانیې","۱۰ ثانیې"],rt:["عمودي","افقي","مربع"]},
-en:{h1:"Turn text into video",sub:"Describe what you see and we make it a video.",empty:"Your video will appear here.",lp:"What should the video show?",ph:"Example: sunrise over the mountains with clouds",ls:"Style",ll:"Length",lr:"Shape",go:"Make video",busy:"Making…",done:"Demo result shown. The real model is not connected yet.",need:"Write a description first.",lang:"پښتو",
-st:["Cinematic","Anime","Realistic","Cartoon"],ln:["3 sec","5 sec","10 sec"],rt:["Vertical","Wide","Square"]}
+ps:{h1:"د متن څخه ویډیو جوړه کړه",sub:"خپل لید تشریح کړه، موږ یې ویډیو کوو.",empty:"ستا ویډیو دلته راڅرګندیږي.",lp:"ویډیو څه شی وي؟",ph:"مثال: په غرونو کې د لمر ختل، سره د ورېځو",ls:"طرز",ll:"موده",lr:"شکل",go:"ویډیو جوړه کړه",busy:"جوړیږي…",done:"ازمایښتي پایله ښودل شوه. ریښتینی ماډل لا نه دی وصل شوی.",need:"لومړی یو تشریح ولیکه.",lk:"Agnes API key",sv:"خوندي کړه",kn:"key یوازې ستا د موبایل په براوزر کې پاتې کیږي. بل چا ته یې مه ورکوه.",dlt:"ویډیو ډاونلوډ کړه",nokey:"لومړی خپل Agnes key ولیکه او خوندي یې کړه.",saved:"key خوندي شو.",wait:"ویډیو جوړیږي. دا ممکن ۲ تر ۱۰ دقیقې ونیسي.",ok:"ویډیو چمتو شوه.",e401:"key سم نه دی. بیا یې وګوره.",e429:"ډېر ژر غوښتنه شوې. یوه دقیقه انتظار وکړه.",e503:"د Agnes صف ډک دی. څو دقیقې وروسته بیا کوښښ وکړه.",enet:"له Agnes سره اړیکه ونه شوه. انټرنیټ وګوره او بیا کوښښ وکړه.",efail:"ویډیو جوړه نشوه. بل تشریح وازمایه.",etime:"ډېر وخت وشو. وروسته بیا کوښښ وکړه.",
+lang:"English",
+st:["سینماټیک","انیمه","ریښتینی","کارتون"],ln:["۴ ثانیې","۶ ثانیې","۸ ثانیې"],rt:["عمودي","افقي","مربع"]},
+en:{h1:"Turn text into video",sub:"Describe what you see and we make it a video.",empty:"Your video will appear here.",lp:"What should the video show?",ph:"Example: sunrise over the mountains with clouds",ls:"Style",ll:"Length",lr:"Shape",go:"Make video",busy:"Making…",done:"Demo result shown. The real model is not connected yet.",need:"Write a description first.",lk:"Agnes API key",sv:"Save",kn:"The key stays only in your phone\u2019s browser. Do not share it.",dlt:"Download video",nokey:"Enter and save your Agnes key first.",saved:"Key saved.",wait:"Making your video. This can take 2 to 10 minutes.",ok:"Your video is ready.",e401:"The key is not valid. Check it and try again.",e429:"Too many requests. Wait one minute.",e503:"Agnes queue is full. Try again in a few minutes.",enet:"Could not reach Agnes. Check your internet and try again.",efail:"The video failed. Try a different description.",etime:"This took too long. Try again later.",
+lang:"پښتو",
+st:["Cinematic","Anime","Realistic","Cartoon"],ln:["4 sec","6 sec","8 sec"],rt:["Vertical","Wide","Square"]}
 };
 var L="ps",sel={st:0,ln:1,rt:0},R=["9/16","16/9","1/1"],busy=false;
 function $(i){return document.getElementById(i)}
@@ -89,16 +102,38 @@ document.querySelectorAll("[data-k]").forEach(function(e){e.textContent=t[e.data
 $("prompt").placeholder=t.ph;$("lang").textContent=t.lang;
 chips("styles","st",t.st);chips("lens","ln",t.ln);chips("ratios","rt",t.rt)}
 $("lang").onclick=function(){L=L==="ps"?"en":"ps";render()};
-$("go").onclick=function(){
-if(busy)return;var t=T[L],p=$("prompt").value.trim();
+var KEY="";try{KEY=localStorage.getItem("agnes_key")||""}catch(e){}
+$("key").value=KEY;
+$("savekey").onclick=function(){KEY=$("key").value.trim();try{localStorage.setItem("agnes_key",KEY)}catch(e){}$("note").textContent=T[L].saved};
+var BASE="https://apihub.agnes-ai.com",MODEL="agnes-video-v2.0";
+var SIZE=[[768,1152],[1152,768],[768,768]],FR=[97,145,193],SW=["cinematic, realistic motion","anime style","photorealistic","cartoon style"];
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function fail(k){var t=T[L];$("note").textContent=t[k]||t.enet;$("bar").style.display="none";$("ph").style.display="";$("go").disabled=false;$("go").textContent=t.go;busy=false}
+$("go").onclick=async function(){
+if(busy)return;var t=T[L],p=$("prompt").value.trim();KEY=$("key").value.trim();
+if(!KEY){$("note").textContent=t.nokey;$("key").focus();return}
 if(!p){$("note").textContent=t.need;$("prompt").focus();return}
-busy=true;$("go").disabled=true;$("go").textContent=t.busy;$("note").textContent="";
-$("out").classList.remove("on");$("ph").style.display="none";$("bar").style.display="block";
-var n=0,f=$("fill");f.style.width="0";
-var iv=setInterval(function(){n+=Math.random()*14+4;if(n>=100){n=100;clearInterval(iv);
-$("cap").textContent=p;$("out").classList.add("on");$("bar").style.display="none";
-$("go").disabled=false;$("go").textContent=t.go;$("note").textContent=t.done;busy=false}
-f.style.width=n+"%"},300)};
+busy=true;$("go").disabled=true;$("go").textContent=t.busy;$("note").textContent=t.wait;
+$("vid").classList.remove("on");$("dl").style.display="none";$("ph").style.display="none";$("bar").style.display="block";$("fill").style.width="5%";
+var H={"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
+try{
+var r=await fetch(BASE+"/v1/videos",{method:"POST",headers:H,body:JSON.stringify({model:MODEL,prompt:p+", "+SW[sel.st],width:SIZE[sel.rt][0],height:SIZE[sel.rt][1],num_frames:FR[sel.ln],frame_rate:24})});
+if(r.status===401)return fail("e401");if(r.status===429)return fail("e429");if(r.status===503)return fail("e503");if(!r.ok)return fail("efail");
+var d=await r.json(),id=d.video_id||d.task_id||d.id||(d.data&&(d.data.video_id||d.data.task_id));
+if(!id)return fail("efail");
+for(var n=0;n<45;n++){
+await sleep(20000);$("fill").style.width=Math.min(95,10+n*2)+"%";
+var q=await fetch(BASE+"/agnesapi?video_id="+encodeURIComponent(id),{headers:{"Authorization":"Bearer "+KEY}});
+if(q.status===401)return fail("e401");if(q.status===429)continue;if(!q.ok)continue;
+var s=await q.json(),st=String(s.status||(s.data&&s.data.status)||"").toLowerCase(),u=s.video_url||(s.data&&s.data.video_url)||s.url;
+if(st==="failed"||st==="error")return fail("efail");
+if(u&&(st==="completed"||st==="succeeded"||st==="success"||!st)){
+var v=$("vid");v.src=u;v.classList.add("on");$("bar").style.display="none";$("dl").href=u;$("dl").style.display="inline-block";
+$("note").textContent=t.ok;$("go").disabled=false;$("go").textContent=t.go;busy=false;return}
+}
+fail("etime")
+}catch(e){fail("enet")}
+};
 render();
 </script>
 </body>
