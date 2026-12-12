@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>SM AI VIDEO</title>
+<meta name="claude:search" content="SM AI VIDEO is a mobile-first dark web app where a person types a text prompt, picks a style, length and shape, and taps a button to make a short AI video. It supports Pashto and English. The video model is not connected yet, so the result is a demo preview. Similar to text-to-video generator sites.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#0f1224;--panel:#181d38;--line:#2a3157;--text:#eceffb;--mute:#9aa3c7;--a:#ff5d8f;--b:#7a6bff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Naskh Arabic","Space Grotesk",system-ui,sans-serif}
+html[lang=en] body{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.55}
+main{max-width:520px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:700 20px "Space Grotesk",sans-serif;letter-spacing:.5px;direction:ltr}
+.logo i{font-style:normal;color:var(--a)}
+button{font:inherit;color:inherit;cursor:pointer}
+.lang{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 14px;min-height:40px}
+h1{font-size:26px;line-height:1.4;margin:22px 0 4px}
+.sub{color:var(--mute);margin:0 0 18px}
+.frame{position:relative;border:1px solid var(--line);border-radius:14px;background:#0a0c1a;overflow:hidden;margin:0 auto 18px;display:grid;place-items:center;transition:aspect-ratio .25s}
+.frame::before,.frame::after{content:"";position:absolute;inset-inline:0;height:10px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 18px)}
+.frame::before{top:0}.frame::after{bottom:0}
+.ph{padding:24px;text-align:center;color:var(--mute);max-width:90%}
+.out{position:absolute;inset:10px 0;background:linear-gradient(120deg,#2b1f5c,#ff5d8f33,#1b3a6b,#2b1f5c);background-size:300% 300%;animation:flow 6s linear infinite;display:none;align-items:flex-end;padding:14px}
+.out.on{display:flex}
+.out p{margin:0;background:#0009;padding:6px 10px;border-radius:8px;font-size:14px}
+@keyframes flow{to{background-position:300% 0}}
+label{display:block;margin:14px 0 6px;font-weight:700}
+textarea{width:100%;min-height:96px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;font:inherit}
+textarea:focus-visible,button:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px;min-height:44px}
+.chip[aria-pressed=true]{border-color:var(--a);background:#ff5d8f22}
+.go{width:100%;margin-top:20px;min-height:52px;border:0;border-radius:14px;font-weight:700;font-size:18px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff}
+.go:disabled{opacity:.6}
+.bar{height:6px;border-radius:6px;background:var(--panel);margin-top:14px;overflow:hidden;display:none}
+.bar b{display:block;height:100%;width:0;background:var(--a);transition:width .2s}
+.note{color:var(--mute);font-size:14px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.out{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">SM <i>AI</i> VIDEO</div>
+<button class="lang" id="lang" type="button">English</button>
+</header>
+
+<h1 data-k="h1"></h1>
+<p class="sub" data-k="sub"></p>
+
+<div class="frame" id="frame" style="aspect-ratio:9/16;max-height:52vh">
+<div class="ph" id="ph" data-k="empty"></div>
+<div class="out" id="out"><p id="cap"></p></div>
+</div>
+
+<label for="prompt" data-k="lp"></label>
+<textarea id="prompt" data-ph="ph"></textarea>
+
+<label data-k="ls"></label>
+<div class="row" id="styles"></div>
+
+<label data-k="ll"></label>
+<div class="row" id="lens"></div>
+
+<label data-k="lr"></label>
+<div class="row" id="ratios"></div>
+
+<button class="go" id="go" type="button" data-k="go"></button>
+<div class="bar" id="bar"><b id="fill"></b></div>
+<p class="note" id="note" role="status"></p>
+</main>
+
+<script>
+var T={
+ps:{h1:"د متن څخه ویډیو جوړه کړه",sub:"خپل لید تشریح کړه، موږ یې ویډیو کوو.",empty:"ستا ویډیو دلته راڅرګندیږي.",lp:"ویډیو څه شی وي؟",ph:"مثال: په غرونو کې د لمر ختل، سره د ورېځو",ls:"طرز",ll:"موده",lr:"شکل",go:"ویډیو جوړه کړه",busy:"جوړیږي…",done:"ازمایښتي پایله ښودل شوه. ریښتینی ماډل لا نه دی وصل شوی.",need:"لومړی یو تشریح ولیکه.",lang:"English",
+st:["سینماټیک","انیمه","ریښتینی","کارتون"],ln:["۳ ثانیې","۵ ثانیې","۱۰ ثانیې"],rt:["عمودي","افقي","مربع"]},
+en:{h1:"Turn text into video",sub:"Describe what you see and we make it a video.",empty:"Your video will appear here.",lp:"What should the video show?",ph:"Example: sunrise over the mountains with clouds",ls:"Style",ll:"Length",lr:"Shape",go:"Make video",busy:"Making…",done:"Demo result shown. The real model is not connected yet.",need:"Write a description first.",lang:"پښتو",
+st:["Cinematic","Anime","Realistic","Cartoon"],ln:["3 sec","5 sec","10 sec"],rt:["Vertical","Wide","Square"]}
+};
+var L="ps",sel={st:0,ln:1,rt:0},R=["9/16","16/9","1/1"],busy=false;
+function $(i){return document.getElementById(i)}
+function chips(id,key,arr){var box=$(id);box.innerHTML="";arr.forEach(function(t,i){var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",sel[key]===i);b.onclick=function(){sel[key]=i;if(key==="rt")$("frame").style.aspectRatio=R[i];chips(id,key,arr)};box.appendChild(b)})}
+function render(){var t=T[L];document.documentElement.lang=L;document.documentElement.dir=L==="ps"?"rtl":"ltr";
+document.querySelectorAll("[data-k]").forEach(function(e){e.textContent=t[e.dataset.k]});
+$("prompt").placeholder=t.ph;$("lang").textContent=t.lang;
+chips("styles","st",t.st);chips("lens","ln",t.ln);chips("ratios","rt",t.rt)}
+$("lang").onclick=function(){L=L==="ps"?"en":"ps";render()};
+$("go").onclick=function(){
+if(busy)return;var t=T[L],p=$("prompt").value.trim();
+if(!p){$("note").textContent=t.need;$("prompt").focus();return}
+busy=true;$("go").disabled=true;$("go").textContent=t.busy;$("note").textContent="";
+$("out").classList.remove("on");$("ph").style.display="none";$("bar").style.display="block";
+var n=0,f=$("fill");f.style.width="0";
+var iv=setInterval(function(){n+=Math.random()*14+4;if(n>=100){n=100;clearInterval(iv);
+$("cap").textContent=p;$("out").classList.add("on");$("bar").style.display="none";
+$("go").disabled=false;$("go").textContent=t.go;$("note").textContent=t.done;busy=false}
+f.style.width=n+"%"},300)};
+render();
+</script>
+</body>
+</html>
